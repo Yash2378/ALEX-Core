@@ -34,7 +34,7 @@ import Layout from '../layouts/Layout.astro';
         </div>
         <div>
           <dt>Status</dt>
-          <dd>Paper under review · preregistered study</dd>
+          <dd>Completed project · preregistered study</dd>
         </div>
       </dl>
     </div>
@@ -58,7 +58,7 @@ import Layout from '../layouts/Layout.astro';
           <div class="venture-body">
             <div class="venture-head">
               <h3>Multivac</h3>
-              <span class="tag tag-review">Paper under review</span>
+              <span class="tag">Completed project</span>
             </div>
             <p class="role">Fig. 1 · The peer matrix</p>
             <p class="desc">
@@ -449,8 +449,8 @@ import Layout from '../layouts/Layout.astro';
         const cell = Math.min((W - pad * 2) / n, (H - pad * 2) / (2 + gap));
         const ox = (W - cell * n) / 2;
         const oy = (H - cell * (2 + gap)) / 2;
-        const passA = Math.round(n * 0.81);
-        const passB = Math.round(n * 0.49);
+        const passA = Math.round(n * 0.8);
+        const passB = Math.round(n * 0.5);
         const hash = (c) => Math.abs((Math.sin(12.9898 + c * 78.233) * 43758.5453) % 1);
         const rank = new Array(n);
         Array.from({ length: n }, (_, c) => c)
