@@ -1,0 +1,971 @@
+---
+/* Four cards on the blind peer matrix. Every number and every example comes from
+   src/data/bpm-cards.json, which scripts/make_bpm_cards_data.py generates from the
+   public dataset. Nothing numeric is typed in this file. */
+import bpm from '../data/bpm-cards.json';
+
+const REPO = 'https://github.com/themultivac/multivac-evaluation';
+const AUDIT_DATE = '16 August 2026';
+
+const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const fmtScore = (s) => (Number.isInteger(s) ? s.toFixed(1) : String(s));
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const word = (n) => WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const { totals, matrix_example: mx, empty_scored: es, cut_off_code: cc } = bpm;
+
+/* ---- card 1: the grid, rows are judges, columns are answers */
+const size = mx.models.length;
+const cells = mx.grid.flatMap((row, r) =>
+  row.map((c, i) => ({
+    r,
+    c: i,
+    kind: c.kind,
+    score: c.score,
+    alpha: c.kind === 'score' ? (0.12 + 0.82 * (c.score / 10)).toFixed(3) : null,
+  }))
+);
+const rows = Array.from({ length: size }, (_, i) => i);
+const kc = mx.kind_counts;
+const c1Caption = `${cap(word(size))} models answer one question, then score each other. Names are withheld.`;
+const c1Note = `Example ${mx.evaluation_id}, ${mx.date}: ${fmt(kc.score)} scores, ${fmt(kc.failed)} failed, ${fmt(kc.self)} self cells.`;
+const c1Label =
+  `Grid of ${size} judges by ${size} answers for evaluation ${mx.evaluation_id}, ${mx.date}. ` +
+  `${fmt(kc.score)} cells hold a score, ${fmt(kc.failed)} failed, and ${fmt(kc.self)} are hollow ` +
+  `because no model scores itself. Model names are withheld.`;
+
+/* ---- card 2: one bar, four exact parts */
+const segs = [
+  { id: 'usable', label: 'Usable', n: totals.usable },
+  { id: 'self', label: 'Self excluded', n: totals.self_excluded },
+  { id: 'failed', label: 'Failed', n: totals.failed },
+  { id: 'zeros', label: 'Zeros', n: totals.zeros },
+];
+const c2Label =
+  `One bar of ${fmt(totals.judgment_slots)} judgment slots, split in proportion: ` +
+  segs.map((s) => `${fmt(s.n)} ${s.label.toLowerCase()}`).join(', ') + '.';
+
+/* ---- card 3: an empty answer and the scores it got */
+const ex3 = es.example;
+const thr = fmtScore(es.high_score_threshold);
+const chips = ex3.scores.map((s, i) => ({
+  judge: `Judge ${i + 1}`,
+  score: fmtScore(s.score),
+  hi: s.score >= es.high_score_threshold,
+}));
+const c3Label =
+  `An answer stored with ${fmt(ex3.response_chars)} characters. It received ${chips.length} positive scores: ` +
+  chips.map((c) => `${c.judge} ${c.score}`).join(', ') +
+  `. Scores of ${thr} or higher are marked.`;
+const c3Note = `Example ${ex3.evaluation_id}, ${ex3.date}.`;
+
+/* ---- card 4: the last stored lines of a cut off code answer */
+const ex4 = cc.example;
+const exc = ex4.excerpt; // generated: last stored lines, common indent removed, both stated on the card
+const codeLines = exc.lines;
+const lang = ex4.last_open_fence_language || '';
+const c4Label =
+  `The last ${fmt(exc.line_count)} stored lines of a code answer of ${fmt(ex4.total_lines)} lines, with ${fmt(exc.indent_trimmed)} leading spaces trimmed. ` +
+  `The answer opens a ${lang} code block, stops on line ${fmt(ex4.total_lines)} at ${codeLines[codeLines.length - 1].trim()}, ` +
+  `and the closing fence never comes.`;
+const c4Note = `Example ${ex4.evaluation_id}, ${mx.date}. Last ${fmt(exc.line_count)} stored lines, ${fmt(exc.indent_trimmed)} spaces of indent trimmed.`;
+
+const cards = [
+  {
+    id: 'matrix',
+    label: 'Matrix',
+    q: 'Who scores whom?',
+    caption: c1Caption,
+    big: fmt(totals.evaluations),
+    qual: 'evaluations',
+    note: c1Note,
+  },
+  {
+    id: 'count',
+    label: 'Count',
+    q: 'What came back?',
+    caption: `${fmt(totals.judgment_slots)} judgment slots in all.`,
+    big: fmt(totals.usable),
+    qual: 'carry a usable score',
+    note: 'Self excluded: no model scores itself.',
+  },
+  {
+    id: 'empty',
+    label: 'Audit',
+    q: 'What did empty answers score?',
+    caption: 'This answer was stored empty. These are the scores it received.',
+    big: fmt(es.usable_scores_on_empty_answers),
+    qual: 'positive scores for empty answers',
+    sub: `${fmt(es.of_which_at_or_above_threshold)} of them were ${thr} or higher.`,
+    note: c3Note,
+  },
+  {
+    id: 'code',
+    label: 'Audit',
+    q: 'Did the code finish?',
+    caption: 'This answer ends inside an unclosed code block.',
+    big: `${fmt(cc.unclosed)}`,
+    of: `of ${fmt(cc.code_answers)}`,
+    qual: 'code answers end this way',
+    note: c4Note,
+  },
+];
+---
+<section class="section bpm-section" id="blind-peer-matrix" aria-labelledby="bpm-title">
+  <div class="wrap" data-accrete>
+    <div class="bpm-head">
+      <header class="section-header">
+        <p class="eyebrow"><span class="bar" aria-hidden="true"></span>Blind peer matrix</p>
+        <h2 id="bpm-title">What it measured, and what the audit found</h2>
+      </header>
+      <button type="button" class="plate-btn bpm-toggle" id="bpm-toggle" aria-controls="bpm-grid" aria-label="Pause animation" hidden>Pause</button>
+    </div>
+
+    <div class="bpm-cards" id="bpm-grid">
+      {/* ------------------------------------------------ 1 matrix */}
+      <article class="bpm-card" aria-labelledby="bpm-q-matrix" data-bpm="matrix">
+        <p class="bpm-label">{cards[0].label}</p>
+        <h3 class="bpm-q" id="bpm-q-matrix">{cards[0].q}</h3>
+        <div class="bpm-vis bpm-v-matrix" role="img" aria-label={c1Label}>
+          <div class="bpm-mx" aria-hidden="true">
+            <span class="bpm-ax bpm-ax-top">Answers</span>
+            <span class="bpm-ax bpm-ax-left">Judges</span>
+            <div class="bpm-ticks">
+              {rows.map(() => <span class="bpm-tick"></span>)}
+            </div>
+            <div class="bpm-grid" style={`--n:${size}`}>
+              {cells.map((c) => (
+                <span class={`bpm-cell k-${c.kind}`} style={c.alpha ? `--a:${c.alpha}` : undefined}><i></i></span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <p class="bpm-caption">{cards[0].caption}</p>
+        <div class="bpm-res">
+          <p class="bpm-out"><strong class="bpm-big">{cards[0].big}</strong><span class="bpm-qual">{cards[0].qual}</span></p>
+          <p class="bpm-note">{cards[0].note}</p>
+        </div>
+      </article>
+
+      {/* ------------------------------------------------ 2 count */}
+      <article class="bpm-card" aria-labelledby="bpm-q-count" data-bpm="count">
+        <p class="bpm-label">{cards[1].label}</p>
+        <h3 class="bpm-q" id="bpm-q-count">{cards[1].q}</h3>
+        <div class="bpm-vis bpm-v-count" role="img" aria-label={c2Label}>
+          <div class="bpm-cn" aria-hidden="true">
+            <div class="bpm-bar">
+              {segs.map((s) => (
+                <span class={`bpm-seg s-${s.id}`} style={`flex-grow:${s.n}`}><i></i></span>
+              ))}
+            </div>
+            <ul class="bpm-legend">
+              {segs.map((s) => (
+                <li>
+                  <span class={`bpm-sw s-${s.id}`}></span>
+                  <span class="bpm-lg-k">{s.label}</span>
+                  <span class="bpm-lg-n">{fmt(s.n)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p class="bpm-caption">{cards[1].caption}</p>
+        <div class="bpm-res">
+          <p class="bpm-out"><strong class="bpm-big">{cards[1].big}</strong><span class="bpm-qual">{cards[1].qual}</span></p>
+          <p class="bpm-note">{cards[1].note}</p>
+        </div>
+      </article>
+
+      {/* ------------------------------------------------ 3 empty answer */}
+      <article class="bpm-card" aria-labelledby="bpm-q-empty" data-bpm="empty">
+        <p class="bpm-label">{cards[2].label}</p>
+        <h3 class="bpm-q" id="bpm-q-empty">{cards[2].q}</h3>
+        <div class="bpm-vis bpm-v-empty" role="img" aria-label={c3Label}>
+          <div class="bpm-em" aria-hidden="true">
+            <div class="bpm-ans">
+              <span class="bpm-ans-k">Answer</span>
+              <span class="bpm-caret bpm-caret-box"></span>
+              <span class="bpm-ans-n">{fmt(ex3.response_chars)} characters</span>
+            </div>
+            <ul class="bpm-chips">
+              {chips.map((c) => (
+                <li class={`bpm-chip${c.hi ? ' is-hi' : ''}`}>
+                  <span class="bpm-chip-j">{c.judge}</span>
+                  <span class="bpm-chip-s">{c.score}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p class="bpm-caption">{cards[2].caption}</p>
+        <div class="bpm-res">
+          <p class="bpm-out">
+            <strong class="bpm-big">{cards[2].big}</strong>
+            <span class="bpm-qual">{cards[2].qual}</span>
+            <span class="bpm-sub">{cards[2].sub}</span>
+          </p>
+          <p class="bpm-note">{cards[2].note}</p>
+        </div>
+      </article>
+
+      {/* ------------------------------------------------ 4 cut off code */}
+      <article class="bpm-card" aria-labelledby="bpm-q-code" data-bpm="code">
+        <p class="bpm-label">{cards[3].label}</p>
+        <h3 class="bpm-q" id="bpm-q-code">{cards[3].q}</h3>
+        <div class="bpm-vis bpm-v-code" role="img" aria-label={c4Label}>
+          <div class="bpm-cw" aria-hidden="true">
+            <div class="bpm-cw-bar">
+              <span>{'```'}{lang}</span>
+              <span>line {fmt(ex4.total_lines)}</span>
+            </div>
+            <div class="bpm-lines">
+              {codeLines.map((l, i) => (
+                <div class="bpm-ln"><span class="bpm-code">{l}</span>{i === codeLines.length - 1 && <span class="bpm-caret"></span>}</div>
+              ))}
+              <div class="bpm-eof">closing <span class="bpm-eof-f">{'```'}</span> never comes</div>
+            </div>
+          </div>
+        </div>
+        <p class="bpm-caption">{cards[3].caption}</p>
+        <div class="bpm-res">
+          <p class="bpm-out"><strong class="bpm-big">{cards[3].big}<span class="bpm-of"> {cards[3].of}</span></strong><span class="bpm-qual">{cards[3].qual}</span></p>
+          <p class="bpm-note">{cards[3].note}</p>
+        </div>
+      </article>
+    </div>
+
+    <p class="bpm-foot">
+      Audit of {AUDIT_DATE}. Every number is generated from the public dataset by a script in the repository.
+      <a href={REPO} rel="noopener">Dataset and code</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .bpm-section { scroll-margin-top: 5rem; }
+  .bpm-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px 24px;
+    flex-wrap: wrap;
+    margin-bottom: clamp(28px, 5vh, 48px);
+  }
+  .bpm-head .section-header {
+    margin-bottom: 0;
+  }
+  .bpm-toggle[hidden] {
+    display: none;
+  }
+  .bpm-toggle {
+    min-width: 84px;
+    font-size: 12px;
+  }
+
+  /* ------------------------------ grid of cards ------------------ */
+  .bpm-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 18px;
+    row-gap: 18px;
+  }
+  @media (max-width: 1279px) {
+    .bpm-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 639px) {
+    .bpm-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .bpm-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 20px 18px 18px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(174, 191, 214, 0.035), transparent 70%);
+  }
+
+  /* label, question, visual, caption and result sit on shared lines across a row.
+     The result block holds the number and its note together, so no gap opens between them. */
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 640px) {
+      .bpm-cards {
+        row-gap: 0;
+        margin-bottom: -18px;
+      }
+      .bpm-card {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 5;
+        row-gap: 0;
+        margin-bottom: 18px;
+      }
+    }
+  }
+
+  .bpm-label {
+    margin: 0 0 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--pearl-a);
+  }
+
+  /* the question, shaped like a message in a chat box */
+  .bpm-q {
+    position: relative;
+    margin: 0 0 14px;
+    padding: 10px 44px 11px 14px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: 0;
+    color: var(--text);
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    align-self: start;
+    min-height: 44px;
+  }
+  .bpm-q::after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--pearl-a);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2307080a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 18V7M7 11.5l5-5 5 5'/%3E%3C/svg%3E");
+    background-size: 16px 16px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* The big figure is set in the display face on purpose. It is a new type step for the site:
+     the figure is the answer, so it is the largest thing in its card. */
+  /* the small moving picture */
+  .bpm-vis {
+    position: relative;
+    height: 184px;
+    overflow: hidden;
+    background: var(--abyss);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .bpm-caption {
+    margin: 14px 0 0;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* number block and its note stay together at the top of the last row */
+  .bpm-res {
+    margin-top: 14px;
+    align-self: start;
+    min-width: 0;
+  }
+  .bpm-out {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .bpm-big {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-variation-settings: "opsz" 60, "SOFT" 30;
+    font-variant-numeric: lining-nums;
+    font-size: 42px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .bpm-of {
+    color: var(--muted);
+  }
+  .bpm-qual {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  .bpm-sub {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .bpm-note {
+    margin: 12px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .bpm-foot {
+    margin: clamp(28px, 5vh, 44px) 0 0;
+    max-width: 62ch;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .bpm-foot a {
+    margin-left: 4px;
+  }
+
+  /* ------------------------------ shared pieces ------------------ */
+  .bpm-caret {
+    display: inline-block;
+    width: 1px;
+    height: 1.15em;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    background: var(--text);
+    animation: bpm-blink 1.1s steps(1) infinite;
+  }
+  @keyframes bpm-blink {
+    0%,
+    55% {
+      opacity: 1;
+    }
+    56%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* ------------------------------ card 1: matrix ------------------ */
+  .bpm-mx {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 12px 6px auto;
+    grid-template-rows: 12px auto;
+    column-gap: 4px;
+    row-gap: 4px;
+    justify-content: center;
+    align-content: center;
+  }
+  .bpm-ax {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .bpm-ax-top {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .bpm-ax-left {
+    grid-column: 1;
+    grid-row: 2;
+    writing-mode: vertical-rl;
+    line-height: 12px;
+  }
+  .bpm-ticks {
+    grid-column: 2;
+    grid-row: 2;
+    display: grid;
+    grid-template-rows: repeat(var(--n, 10), 11px);
+    row-gap: 2px;
+  }
+  .bpm-tick {
+    width: 2px;
+    border-radius: 1px;
+    background: rgba(233, 230, 223, 0.1);
+    transition: background 280ms var(--ease-press);
+  }
+  .bpm-tick.on {
+    background: var(--pearl-a);
+  }
+  .bpm-grid {
+    grid-column: 3;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--n, 10), 11px);
+    grid-auto-rows: 11px;
+    gap: 2px;
+  }
+  .bpm-cell {
+    position: relative;
+    display: block;
+    border-radius: 2px;
+    background: rgba(233, 230, 223, 0.05);
+  }
+  .bpm-cell i {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    transition: opacity 420ms var(--ease-press), transform 420ms var(--ease-press);
+  }
+  .bpm-cell.k-score i {
+    background: rgba(174, 191, 214, var(--a, 0.5));
+  }
+  .bpm-cell.k-failed i {
+    background:
+      linear-gradient(45deg, transparent calc(50% - 0.6px), rgba(233, 230, 223, 0.7) calc(50% - 0.6px), rgba(233, 230, 223, 0.7) calc(50% + 0.6px), transparent calc(50% + 0.6px)),
+      linear-gradient(-45deg, transparent calc(50% - 0.6px), rgba(233, 230, 223, 0.7) calc(50% - 0.6px), rgba(233, 230, 223, 0.7) calc(50% + 0.6px), transparent calc(50% + 0.6px));
+  }
+  /* the diagonal is hollow from the start: no model scores itself */
+  .bpm-cell.k-self {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px rgba(233, 230, 223, 0.32);
+  }
+  .bpm-cell.k-self i {
+    display: none;
+  }
+  .bpm-cell.k-missing i {
+    display: none;
+  }
+  .is-anim .bpm-cell i {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  .is-anim .bpm-cell.on i {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* ------------------------------ card 2: count ------------------- */
+  .bpm-cn {
+    position: absolute;
+    inset: 0;
+    padding: 18px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+  }
+  .bpm-bar {
+    display: flex;
+    height: 22px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bpm-seg {
+    position: relative;
+    flex-basis: 0;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  .bpm-seg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(174, 191, 214, 0.2);
+    opacity: 0;
+    transition: opacity 560ms var(--ease-press);
+  }
+  .bpm-seg i {
+    position: absolute;
+    inset: 0;
+    transition: opacity 560ms var(--ease-press);
+  }
+  .s-usable {
+    --seg: rgba(174, 191, 214, 0.88);
+  }
+  .bpm-seg.s-usable i {
+    background: var(--seg);
+    box-shadow: inset -1px 0 0 var(--abyss);
+  }
+  .bpm-seg.s-self i {
+    box-shadow: inset 0 0 0 1px rgba(233, 230, 223, 0.55);
+  }
+  .bpm-seg.s-failed i {
+    background: repeating-linear-gradient(45deg, rgba(233, 230, 223, 0.7) 0 1px, transparent 1px 4px);
+    box-shadow: inset 0 0 0 1px rgba(233, 230, 223, 0.25);
+  }
+  .bpm-seg.s-zeros i {
+    background: rgba(233, 230, 223, 0.34);
+  }
+  .is-anim .bpm-seg::before {
+    opacity: 1;
+  }
+  .is-anim .bpm-seg.on::before {
+    opacity: 0;
+  }
+  .is-anim .bpm-seg i {
+    opacity: 0;
+  }
+  .is-anim .bpm-seg.on i {
+    opacity: 1;
+  }
+
+  .bpm-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    row-gap: 7px;
+  }
+  .bpm-legend li {
+    display: grid;
+    grid-template-columns: 14px 1fr auto;
+    align-items: center;
+    column-gap: 9px;
+    font-size: 12.5px;
+    line-height: 1.2;
+    color: var(--muted);
+  }
+  .bpm-lg-n {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    color: var(--text);
+  }
+  .bpm-sw {
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+  }
+  .bpm-sw.s-usable {
+    background: var(--seg);
+  }
+  .bpm-sw.s-self {
+    box-shadow: inset 0 0 0 1px rgba(233, 230, 223, 0.55);
+  }
+  .bpm-sw.s-failed {
+    background: repeating-linear-gradient(45deg, rgba(233, 230, 223, 0.7) 0 1px, transparent 1px 4px);
+    box-shadow: inset 0 0 0 1px rgba(233, 230, 223, 0.25);
+  }
+  .bpm-sw.s-zeros {
+    background: rgba(233, 230, 223, 0.34);
+  }
+
+  /* ------------------------------ card 3: empty answer ------------- */
+  .bpm-em {
+    position: absolute;
+    inset: 0;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bpm-ans {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    flex: none;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: rgba(233, 230, 223, 0.03);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  .bpm-ans-k {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .bpm-caret-box {
+    height: 14px;
+    margin: 0;
+    vertical-align: baseline;
+  }
+  .bpm-ans-n {
+    margin-left: auto;
+    color: var(--text);
+  }
+  .bpm-chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-content: flex-start;
+  }
+  .bpm-chip {
+    flex: 1 1 calc(50% - 2px);
+    max-width: calc(50% - 2px);
+    min-width: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: rgba(233, 230, 223, 0.025);
+    transition: opacity 420ms var(--ease-press), transform 420ms var(--ease-press);
+  }
+  .bpm-chip-j {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .bpm-chip-s {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .bpm-chip.is-hi {
+    border-color: rgba(216, 160, 122, 0.6);
+    background: rgba(216, 160, 122, 0.08);
+  }
+  .bpm-chip.is-hi .bpm-chip-s {
+    color: var(--alert);
+  }
+  .is-anim .bpm-chip {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  .is-anim .bpm-chip.on {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ------------------------------ card 4: code window -------------- */
+  .bpm-cw {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-mono);
+  }
+  .bpm-cw-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex: none;
+    height: 26px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    background: rgba(233, 230, 223, 0.03);
+  }
+  .bpm-lines {
+    padding: 10px 2px 0 8px;
+    overflow: hidden;
+  }
+  .bpm-ln {
+    height: 19px;
+    font-size: 11px;
+    line-height: 19px;
+    color: var(--text);
+    white-space: pre;
+    transition: opacity 360ms var(--ease-press), transform 360ms var(--ease-press);
+  }
+  .bpm-eof {
+    margin-top: 9px;
+    padding: 3px 7px;
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+    color: var(--pearl-b);
+    border: 1px dashed rgba(216, 207, 194, 0.55);
+    border-radius: 4px;
+    transition: opacity 420ms var(--ease-press), transform 420ms var(--ease-press);
+  }
+  .bpm-eof-f {
+    color: var(--text);
+  }
+  .is-anim .bpm-ln,
+  .is-anim .bpm-eof {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  .is-anim .bpm-ln.on,
+  .is-anim .bpm-eof.on {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ------------------------------ loop: fade out, restart, fade in -- */
+  .is-anim .bpm-vis > div {
+    transition: opacity 450ms ease;
+  }
+  .is-anim .bpm-vis.is-fade > div {
+    opacity: 0;
+  }
+
+  /* ------------------------------ small screens -------------------- */
+  @media (max-width: 639px) {
+    .bpm-card {
+      padding: 16px 14px 14px;
+    }
+    .bpm-label {
+      margin-bottom: 8px;
+    }
+    .bpm-q {
+      min-height: 0;
+      margin-bottom: 10px;
+    }
+    .bpm-vis {
+      height: 148px;
+    }
+    .bpm-caption,
+    .bpm-res {
+      margin-top: 10px;
+    }
+    .bpm-note {
+      margin-top: 8px;
+    }
+    .bpm-big {
+      font-size: 40px;
+    }
+    .bpm-chip {
+      flex-basis: calc(33.333% - 3px);
+      max-width: calc(33.333% - 3px);
+      padding: 2px 6px;
+    }
+    .bpm-grid {
+      grid-template-columns: repeat(var(--n, 10), 10px);
+      grid-auto-rows: 10px;
+    }
+    .bpm-ticks {
+      grid-template-rows: repeat(var(--n, 10), 10px);
+    }
+  }
+</style>
+
+<script>
+  /* Motion for the four cards. Everything is already in the page; this only
+     switches the .on class on items that exist, so nothing shifts. Each card
+     runs its own clock while it is on screen. Reduced motion shows every
+     visual finished and starts nothing. */
+  const START = [300, 560, 820, 1080]; // ms before each card starts
+  const STEP = [45, 650, 700, 420]; // ms per step
+  const FADE = 9600; // the finished picture holds until here, then fades out
+  const RESET = 10100; // items are cleared while the picture is invisible
+  const PERIOD = 10400; // the empty picture fades back in as the next run starts
+
+  function initBpm() {
+    const section = document.getElementById('blind-peer-matrix');
+    if (!section || section.dataset.init) return;
+    section.dataset.init = '1';
+
+    const toggle = document.getElementById('bpm-toggle');
+    const mq = matchMedia('(prefers-reduced-motion: reduce)');
+    const q = (el, sel) => Array.from(el.querySelectorAll(sel));
+
+    const cards = q(section, '.bpm-card').map((el, i) => {
+      const kind = el.dataset.bpm;
+      const items =
+        kind === 'matrix' ? q(el, '.bpm-cell')
+        : kind === 'count' ? q(el, '.bpm-seg')
+        : kind === 'empty' ? q(el, '.bpm-chip')
+        : q(el, '.bpm-ln, .bpm-eof');
+      return {
+        el, kind, items, start: START[i], step: STEP[i],
+        ticks: kind === 'matrix' ? q(el, '.bpm-tick') : [],
+        vis: el.querySelector('.bpm-vis'),
+        k: -1, t: 0, visible: false,
+      };
+    });
+
+    function render(c, k) {
+      if (k === c.k) return;
+      c.k = k;
+      c.items.forEach((it, i) => it.classList.toggle('on', i < k));
+      if (c.ticks.length) {
+        const per = c.items.length / c.ticks.length;
+        const row = k > 0 && k < c.items.length ? Math.floor((k - 1) / per) : -1;
+        c.ticks.forEach((tk, i) => tk.classList.toggle('on', i === row));
+      }
+    }
+    function apply(c) {
+      c.vis.classList.toggle('is-fade', c.t >= FADE);
+      const k = c.t >= RESET ? 0 : Math.max(0, Math.min(c.items.length, Math.floor((c.t - c.start) / c.step) + 1));
+      render(c, k);
+    }
+
+    let raf = 0, last = 0, userPaused = false;
+    const anyVisible = () => cards.some((c) => c.visible);
+    const reduced = () => mq.matches;
+
+    function frame(now) {
+      if (!section.isConnected) { stop(); io.disconnect(); return; }
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(50, now - last);
+      last = now;
+      for (const c of cards) {
+        if (!c.visible) continue;
+        c.t += dt;
+        if (c.t >= PERIOD) c.t -= PERIOD;
+        apply(c);
+      }
+    }
+    function stop() { cancelAnimationFrame(raf); raf = 0; }
+    function sync() {
+      const run = !reduced() && !userPaused && !document.hidden && anyVisible();
+      if (run && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (!run && raf) stop();
+    }
+
+    function setMode() {
+      if (reduced()) {
+        stop();
+        section.classList.remove('is-anim');
+        cards.forEach((c) => { c.k = -1; c.vis.classList.remove('is-fade'); });
+        if (toggle) toggle.hidden = true;
+      } else {
+        section.classList.add('is-anim');
+        cards.forEach((c) => { c.t = 0; c.k = -1; apply(c); });
+        if (toggle) toggle.hidden = false;
+      }
+      sync();
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const c = cards.find((x) => x.el === e.target);
+          if (!c) continue;
+          const was = c.visible;
+          c.visible = e.isIntersecting;
+          if (c.visible && !was) { c.t = 0; apply(c); } // each entry tells the story from the start
+        }
+        sync();
+      },
+      { threshold: 0.35 }
+    );
+    cards.forEach((c) => io.observe(c.el));
+
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        userPaused = !userPaused;
+        toggle.textContent = userPaused ? 'Play' : 'Pause';
+        toggle.setAttribute('aria-label', userPaused ? 'Play animation' : 'Pause animation');
+        sync();
+      });
+    }
+    document.addEventListener('visibilitychange', sync);
+    mq.addEventListener('change', setMode);
+    setMode();
+  }
+
+  document.addEventListener('astro:page-load', initBpm);
+  initBpm();
+</script>

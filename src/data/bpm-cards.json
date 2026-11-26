@@ -1,0 +1,873 @@
+{
+ "totals": {
+  "evaluations": 286,
+  "judgment_slots": 27540,
+  "self_excluded": 2781,
+  "failed": 1403,
+  "zeros": 1104,
+  "usable": 22252,
+  "slots_check_sum": 27540,
+  "stored_answers": 2826,
+  "empty_answers": 215,
+  "empty_answers_with_any_non_self_judgment_slot": 170,
+  "empty_answers_with_at_least_one_usable_score": 83,
+  "evaluations_with_no_judgments": 2,
+  "pool_size_counts": {
+   "8": 10,
+   "9": 14,
+   "10": 262
+  }
+ },
+ "matrix_example": {
+  "evaluation_id": "EVAL-20260402-124253",
+  "date": "2026-04-02",
+  "timestamp": "2026-04-02T12:42:53.063531",
+  "question_id": "CODE-008",
+  "title": "Implement a production-ready API rate limiter with the",
+  "models": [
+   {
+    "key": "gpt_5_4",
+    "name": "GPT-5.4"
+   },
+   {
+    "key": "claude_opus_46",
+    "name": "Claude Opus 4.6"
+   },
+   {
+    "key": "gemini_31_pro",
+    "name": "Gemini 3.1 Pro"
+   },
+   {
+    "key": "claude_sonnet_46",
+    "name": "Claude Sonnet 4.6"
+   },
+   {
+    "key": "grok_420",
+    "name": "Grok 4.20"
+   },
+   {
+    "key": "deepseek_v4",
+    "name": "DeepSeek V3"
+   },
+   {
+    "key": "gpt_oss_120b",
+    "name": "GPT-OSS-120B"
+   },
+   {
+    "key": "gemini_3_flash",
+    "name": "Gemini 3 Flash Preview"
+   },
+   {
+    "key": "minimax_m25",
+    "name": "MiniMax M2.5"
+   },
+   {
+    "key": "mimo_v2_flash",
+    "name": "MiMo-V2-Flash"
+   }
+  ],
+  "grid": [
+   [
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 3.7
+    },
+    {
+     "kind": "score",
+     "score": 1.65
+    },
+    {
+     "kind": "score",
+     "score": 4.05
+    },
+    {
+     "kind": "score",
+     "score": 5.4
+    },
+    {
+     "kind": "score",
+     "score": 4.8
+    },
+    {
+     "kind": "score",
+     "score": 3.05
+    },
+    {
+     "kind": "score",
+     "score": 7.8
+    },
+    {
+     "kind": "score",
+     "score": 2.85
+    },
+    {
+     "kind": "score",
+     "score": 5.2
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 7.0
+    },
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 0.85
+    },
+    {
+     "kind": "score",
+     "score": 6.05
+    },
+    {
+     "kind": "score",
+     "score": 8.0
+    },
+    {
+     "kind": "score",
+     "score": 6.95
+    },
+    {
+     "kind": "score",
+     "score": 6.25
+    },
+    {
+     "kind": "score",
+     "score": 7.8
+    },
+    {
+     "kind": "score",
+     "score": 3.7
+    },
+    {
+     "kind": "score",
+     "score": 6.6
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 6.95
+    },
+    {
+     "kind": "score",
+     "score": 5.4
+    },
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 5.85
+    },
+    {
+     "kind": "score",
+     "score": 8.25
+    },
+    {
+     "kind": "score",
+     "score": 4.85
+    },
+    {
+     "kind": "score",
+     "score": 5.85
+    },
+    {
+     "kind": "score",
+     "score": 8.8
+    },
+    {
+     "kind": "score",
+     "score": 3.2
+    },
+    {
+     "kind": "score",
+     "score": 7.8
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 8.2
+    },
+    {
+     "kind": "score",
+     "score": 8.45
+    },
+    {
+     "kind": "score",
+     "score": 1.65
+    },
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 8.35
+    },
+    {
+     "kind": "score",
+     "score": 7.55
+    },
+    {
+     "kind": "score",
+     "score": 7.2
+    },
+    {
+     "kind": "score",
+     "score": 8.6
+    },
+    {
+     "kind": "score",
+     "score": 5.65
+    },
+    {
+     "kind": "score",
+     "score": 7.4
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 8.45
+    },
+    {
+     "kind": "score",
+     "score": 7.4
+    },
+    {
+     "kind": "score",
+     "score": 3.6
+    },
+    {
+     "kind": "failed",
+     "score": null
+    },
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 6.6
+    },
+    {
+     "kind": "score",
+     "score": 6.4
+    },
+    {
+     "kind": "score",
+     "score": 7.8
+    },
+    {
+     "kind": "score",
+     "score": 5.85
+    },
+    {
+     "kind": "score",
+     "score": 6.6
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 8.6
+    },
+    {
+     "kind": "score",
+     "score": 8.6
+    },
+    {
+     "kind": "score",
+     "score": 8.4
+    },
+    {
+     "kind": "score",
+     "score": 8.8
+    },
+    {
+     "kind": "score",
+     "score": 8.8
+    },
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 9.2
+    },
+    {
+     "kind": "failed",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 7.6
+    },
+    {
+     "kind": "score",
+     "score": 9.0
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 5.65
+    },
+    {
+     "kind": "score",
+     "score": 5.1
+    },
+    {
+     "kind": "score",
+     "score": 2.4
+    },
+    {
+     "kind": "score",
+     "score": 5.85
+    },
+    {
+     "kind": "score",
+     "score": 7.0
+    },
+    {
+     "kind": "score",
+     "score": 6.2
+    },
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 8.6
+    },
+    {
+     "kind": "score",
+     "score": 5.65
+    },
+    {
+     "kind": "score",
+     "score": 7.55
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 9.6
+    },
+    {
+     "kind": "score",
+     "score": 9.6
+    },
+    {
+     "kind": "score",
+     "score": 3.05
+    },
+    {
+     "kind": "score",
+     "score": 8.8
+    },
+    {
+     "kind": "score",
+     "score": 9.35
+    },
+    {
+     "kind": "score",
+     "score": 9.15
+    },
+    {
+     "kind": "score",
+     "score": 8.8
+    },
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 7.05
+    },
+    {
+     "kind": "score",
+     "score": 9.0
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 6.35
+    },
+    {
+     "kind": "score",
+     "score": 6.75
+    },
+    {
+     "kind": "score",
+     "score": 1.0
+    },
+    {
+     "kind": "score",
+     "score": 6.55
+    },
+    {
+     "kind": "failed",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 7.4
+    },
+    {
+     "kind": "score",
+     "score": 6.45
+    },
+    {
+     "kind": "score",
+     "score": 7.45
+    },
+    {
+     "kind": "self",
+     "score": null
+    },
+    {
+     "kind": "score",
+     "score": 7.8
+    }
+   ],
+   [
+    {
+     "kind": "score",
+     "score": 8.6
+    },
+    {
+     "kind": "score",
+     "score": 8.0
+    },
+    {
+     "kind": "score",
+     "score": 5.45
+    },
+    {
+     "kind": "score",
+     "score": 8.6
+    },
+    {
+     "kind": "score",
+     "score": 8.35
+    },
+    {
+     "kind": "score",
+     "score": 7.75
+    },
+    {
+     "kind": "score",
+     "score": 8.6
+    },
+    {
+     "kind": "score",
+     "score": 9.35
+    },
+    {
+     "kind": "score",
+     "score": 3.2
+    },
+    {
+     "kind": "self",
+     "score": null
+    }
+   ]
+  ],
+  "answers": [
+   {
+    "model_key": "gpt_5_4",
+    "empty": false,
+    "unclosed": true,
+    "chars": 9943
+   },
+   {
+    "model_key": "claude_opus_46",
+    "empty": false,
+    "unclosed": true,
+    "chars": 7003
+   },
+   {
+    "model_key": "gemini_31_pro",
+    "empty": false,
+    "unclosed": true,
+    "chars": 369
+   },
+   {
+    "model_key": "claude_sonnet_46",
+    "empty": false,
+    "unclosed": true,
+    "chars": 7166
+   },
+   {
+    "model_key": "grok_420",
+    "empty": false,
+    "unclosed": true,
+    "chars": 10331
+   },
+   {
+    "model_key": "deepseek_v4",
+    "empty": false,
+    "unclosed": true,
+    "chars": 10063
+   },
+   {
+    "model_key": "gpt_oss_120b",
+    "empty": false,
+    "unclosed": true,
+    "chars": 7695
+   },
+   {
+    "model_key": "gemini_3_flash",
+    "empty": false,
+    "unclosed": false,
+    "chars": 5877
+   },
+   {
+    "model_key": "minimax_m25",
+    "empty": false,
+    "unclosed": true,
+    "chars": 1992
+   },
+   {
+    "model_key": "mimo_v2_flash",
+    "empty": false,
+    "unclosed": true,
+    "chars": 8886
+   }
+  ],
+  "kind_counts": {
+   "self": 10,
+   "failed": 3,
+   "zero": 0,
+   "score": 87,
+   "missing": 0
+  },
+  "unclosed_answers": 9,
+  "candidates_with_10_models_in_code": 50
+ },
+ "empty_scored": {
+  "usable_scores_on_empty_answers": 291,
+  "high_score_threshold": 9.0,
+  "of_which_at_or_above_threshold": 37,
+  "of_which_exactly_10": 9,
+  "zeros_on_empty_answers": 1063,
+  "all_zeros": 1104,
+  "example": {
+   "evaluation_id": "EVAL-20260207-141537",
+   "date": "2026-02-07",
+   "timestamp": "2026-02-07T14:15:37.647932",
+   "category": "code",
+   "question_id": "CODE-006",
+   "model_key": "glm_4_7",
+   "model_display_name": "GLM 4.7",
+   "usable_scores_received": 7,
+   "mean_score": 6.1,
+   "scores": [
+    {
+     "judge_key": "grok_code_fast",
+     "judge": "Grok Code Fast 1",
+     "score": 2.0
+    },
+    {
+     "judge_key": "claude_opus",
+     "judge": "Claude Opus 4.5",
+     "score": 0.7
+    },
+    {
+     "judge_key": "gemini_3_flash",
+     "judge": "Gemini 3 Flash Preview",
+     "score": 9.8
+    },
+    {
+     "judge_key": "claude_sonnet",
+     "judge": "Claude Sonnet 4.5",
+     "score": 3.45
+    },
+    {
+     "judge_key": "minimax_m2",
+     "judge": "MiniMax M2.1",
+     "score": 8.8
+    },
+    {
+     "judge_key": "deepseek_v3",
+     "judge": "DeepSeek V3.2",
+     "score": 9.35
+    },
+    {
+     "judge_key": "grok_direct",
+     "judge": "Grok 3 (Direct)",
+     "score": 8.6
+    }
+   ],
+   "scores_order": "judgments[] order of that evaluation",
+   "response_field_was": "''",
+   "response_chars": 0
+  }
+ },
+ "cut_off_code": {
+  "code_evaluations": 50,
+  "code_answers": 500,
+  "code_answers_empty": 39,
+  "code_answers_with_text": 461,
+  "unclosed": 178,
+  "unclosed_share_of_answers_with_text": 0.386,
+  "mean_of_answer_means": {
+   "unclosed": 6.924,
+   "unclosed_n": 178,
+   "other_with_text": 8.222,
+   "other_n": 283
+  },
+  "models_min_5_code_answers_with_text": [
+   {
+    "model_key": "claude_sonnet_46",
+    "name": "Claude Sonnet 4.6",
+    "code_answers_with_text": 40,
+    "unclosed": 27,
+    "share": 0.675
+   },
+   {
+    "model_key": "gpt_oss_120b",
+    "name": "GPT-OSS-120B",
+    "code_answers_with_text": 38,
+    "unclosed": 25,
+    "share": 0.658
+   },
+   {
+    "model_key": "minimax_m25",
+    "name": "MiniMax M2.5",
+    "code_answers_with_text": 23,
+    "unclosed": 14,
+    "share": 0.609
+   },
+   {
+    "model_key": "claude_opus_46",
+    "name": "Claude Opus 4.6",
+    "code_answers_with_text": 40,
+    "unclosed": 24,
+    "share": 0.6
+   },
+   {
+    "model_key": "mimo_v2_flash",
+    "name": "MiMo-V2-Flash",
+    "code_answers_with_text": 39,
+    "unclosed": 18,
+    "share": 0.462
+   },
+   {
+    "model_key": "gemini_31_pro",
+    "name": "Gemini 3.1 Pro",
+    "code_answers_with_text": 40,
+    "unclosed": 18,
+    "share": 0.45
+   },
+   {
+    "model_key": "gemini_3_pro",
+    "name": "Gemini 3 Pro Preview",
+    "code_answers_with_text": 9,
+    "unclosed": 4,
+    "share": 0.444
+   },
+   {
+    "model_key": "gpt_5_4",
+    "name": "GPT-5.4",
+    "code_answers_with_text": 40,
+    "unclosed": 17,
+    "share": 0.425
+   },
+   {
+    "model_key": "claude_opus",
+    "name": "Claude Opus 4.5",
+    "code_answers_with_text": 10,
+    "unclosed": 4,
+    "share": 0.4
+   },
+   {
+    "model_key": "minimax_m2",
+    "name": "MiniMax M2",
+    "code_answers_with_text": 5,
+    "unclosed": 2,
+    "share": 0.4
+   },
+   {
+    "model_key": "claude_sonnet",
+    "name": "Claude Sonnet 4.5",
+    "code_answers_with_text": 10,
+    "unclosed": 3,
+    "share": 0.3
+   },
+   {
+    "model_key": "deepseek_v3",
+    "name": "DeepSeek V3.2",
+    "code_answers_with_text": 10,
+    "unclosed": 3,
+    "share": 0.3
+   },
+   {
+    "model_key": "grok_420",
+    "name": "Grok 4.20",
+    "code_answers_with_text": 36,
+    "unclosed": 10,
+    "share": 0.278
+   },
+   {
+    "model_key": "deepseek_v4",
+    "name": "DeepSeek V3",
+    "code_answers_with_text": 40,
+    "unclosed": 7,
+    "share": 0.175
+   },
+   {
+    "model_key": "gpt_codex",
+    "name": "GPT-5.2-Codex",
+    "code_answers_with_text": 10,
+    "unclosed": 1,
+    "share": 0.1
+   },
+   {
+    "model_key": "gemini_3_flash",
+    "name": "Gemini 3 Flash Preview",
+    "code_answers_with_text": 50,
+    "unclosed": 1,
+    "share": 0.02
+   },
+   {
+    "model_key": "grok_direct",
+    "name": "Grok 3 (Direct)",
+    "code_answers_with_text": 10,
+    "unclosed": 0,
+    "share": 0.0
+   },
+   {
+    "model_key": "grok_code_fast",
+    "name": "Grok Code Fast 1",
+    "code_answers_with_text": 10,
+    "unclosed": 0,
+    "share": 0.0
+   }
+  ],
+  "example": {
+   "evaluation_id": "EVAL-20260402-124253",
+   "model_key": "grok_420",
+   "model_display_name": "Grok 4.20",
+   "chars": 10331,
+   "total_lines": 279,
+   "last_open_fence_language": "python",
+   "last_open_fence_line_number": 3,
+   "last_12_lines": [
+    "        api_key = RateLimitMiddleware._default_get_api_key(request)",
+    "        allowed, remaining, reset_after = await rate_limiter.consume(api_key)",
+    "        ",
+    "        if not allowed:",
+    "            raise HTTPException(",
+    "                status_code=429,",
+    "                detail={",
+    "                    \"error\": \"Rate limit exceeded\",",
+    "                    \"reset_after\": reset_after",
+    "                },",
+    "                headers={",
+    "                    \"Retry-After\":"
+   ],
+   "excerpt": {
+    "line_count": 4,
+    "indent_trimmed": 16,
+    "lines": [
+     "    \"reset_after\": reset_after",
+     "},",
+     "headers={",
+     "    \"Retry-After\":"
+    ],
+    "rule": "last_12_lines[-line_count:], then indent_trimmed leading spaces removed from each line (blank lines emptied)"
+   },
+   "line_was_capped": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "any_line_capped": false,
+   "note": "lines are text.split('\\n')[-12:] as stored; last line may be empty if text ends with newline; each line cut to 90 chars"
+  }
+ },
+ "caveats": {
+  "display_names_shared_by_more_than_one_key": {
+   "Claude Sonnet 4.6": [
+    "claude_sonnet_46",
+    "judge_claude_sonnet"
+   ],
+   "GPT-5.4": [
+    "gpt_5_4",
+    "judge_gpt54"
+   ],
+   "Gemini 2.5 Flash": [
+    "gemini_25_flash",
+    "gemini_2_5_flash"
+   ],
+   "Gemini 3.1 Pro": [
+    "gemini_31_pro",
+    "judge_gemini"
+   ],
+   "MiniMax M2.1": [
+    "minimax_m2",
+    "minimax_m21"
+   ],
+   "Seed 1.6 Flash": [
+    "seed_16_flash",
+    "seed_1_6_flash"
+   ]
+  },
+  "keys_with_more_than_one_display_name": {
+   "deepseek_v4": {
+    "DeepSeek V4": 18,
+    "DeepSeek V3": 3862
+   },
+   "minimax_m2": {
+    "MiniMax M2.1": 210,
+    "MiniMax M2": 234
+   }
+  },
+  "matrix_example_missing_grid_cells": 0
+ },
+ "provenance": {
+  "dataset_git_commit": "efd85b4a251693082ff6ee300ae79018ce05ca76",
+  "dataset_repository": "https://github.com/themultivac/multivac-evaluation",
+  "definitions": {
+   "usable": "judgment with error null and weighted_score > 0",
+   "zero": "judgment with error null and weighted_score missing or <= 0",
+   "failed": "judgment with error set to any string other than self_judgment_excluded",
+   "self": "judgment with error == self_judgment_excluded",
+   "empty answer": "responses[].response is null or blank after strip()",
+   "unclosed": "non-empty answer containing a code fence (3+ backticks or tildes) with no later closing fence of same char, >= length, no info string (recount_bpm.py has_unclosed_fence)",
+   "answer mean": "mean of usable scores an answer received; answers with no usable score are left out of the unclosed vs other comparison",
+   "display name": "model_name in that evaluation's responses (matrix example, empty example); otherwise most common name across the dataset for the key"
+  },
+  "rules": {
+   "matrix_example": "category == 'code' and len(models_used) == 10; most answers that are unclosed; ties by earliest timestamp then evaluation_id",
+   "empty_scored_example": "empty answer with the most usable scores; ties by highest mean score, then earliest timestamp, then evaluation_id",
+   "cut_off_example": "answer in matrix_example that is unclosed with the largest character length; ties by model order",
+   "per_model_table": "models with >= 5 code answers that have text; share = unclosed / answers with text; sorted by share desc then name"
+  }
+ }
+}
