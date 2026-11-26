@@ -2,31 +2,51 @@
 import Layout from '../layouts/Layout.astro';
 import BpmCards from '../components/BpmCards.astro';
 
-const MODELS = [
-  { id: 'M-01', name: 'Claude' },
-  { id: 'M-02', name: 'GPT-4o' },
-  { id: 'M-03', name: 'Gemini' },
-  { id: 'M-04', name: 'Llama' },
-  { id: 'M-05', name: 'Mistral' },
-  { id: 'M-06', name: 'DeepSeek' },
-  { id: 'M-07', name: 'Grok' },
-  { id: 'M-08', name: 'Qwen' },
-];
+import bpm from '../data/bpm-cards.json';
 
-/* Baked aggregate verdicts. Rows = judges, columns = answerers, -1 = recused.
-   Row M-03 is a harsh judge, row M-07 a lenient one. Column M-01 is the
-   strongest answerer, column M-07 the weakest. Two leniency anomalies sit
-   above their row baselines: M-02 judging M-05, and M-08 judging M-06. */
-const MATRIX = [
-  [-1.0, 0.55, 0.66, 0.42, 0.49, 0.61, 0.36, 0.58],
-  [0.78, -1.0, 0.71, 0.51, 0.69, 0.68, 0.45, 0.63],
-  [0.61, 0.45, -1.0, 0.34, 0.41, 0.55, 0.28, 0.48],
-  [0.80, 0.62, 0.75, -1.0, 0.56, 0.72, 0.47, 0.65],
-  [0.73, 0.59, 0.70, 0.46, -1.0, 0.65, 0.42, 0.60],
-  [0.69, 0.51, 0.62, 0.40, 0.47, -1.0, 0.34, 0.56],
-  [0.85, 0.67, 0.80, 0.58, 0.63, 0.75, -1.0, 0.70],
-  [0.71, 0.57, 0.66, 0.44, 0.52, 0.77, 0.38, -1.0],
-];
+/* FIG. 1 draws one real evaluation. Every name and number below is read from
+   src/data/bpm-cards.json (matrix_example and matrix_summary), which
+   scripts/make_bpm_cards_data.py generates from the public dataset. */
+const { matrix_example: mx, matrix_summary: ms } = bpm;
+const MODELS = mx.models;
+const N = MODELS.length;
+const SCALE = ms.scale;
+const kc = mx.kind_counts;
+const nameOf = (i) => MODELS[i].name;
+const pad2 = (i) => String(i + 1).padStart(2, '0');
+const fmtScore = (s) => s.toFixed(ms.most_score_decimals);
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const word = (n) => WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const joinNames = (xs) => (xs.length < 3 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')}, and ${xs[xs.length - 1]}`);
+
+const GRID = mx.grid;
+
+function cellTip(r, c) {
+  const cell = GRID[r][c];
+  const pair = `${nameOf(r)} judging ${nameOf(c)}`;
+  if (cell.kind === 'self') return `${pair} \u2014 recused`;
+  if (cell.kind === 'failed') return `${pair} \u2014 judgment failed, no score`;
+  if (cell.kind === 'zero') return `${pair} \u2014 scored zero`;
+  return `${pair} \u2014 score ${fmtScore(cell.score)}`;
+}
+
+const given = (cells) => joinNames(cells.map((x) => `${nameOf(x.judge)} judging ${nameOf(x.respondent)}`));
+const FIG_TEXT =
+  `Peer matrix of one real evaluation, ${mx.evaluation_id}, ${mx.date}, question ${mx.question_id}. ` +
+  `${cap(word(N))} models each answered the question and scored the other ${word(N - 1)}. ` +
+  `Rows are judges and columns are answers. ` +
+  `${kc.score} cells hold a score from ${SCALE.min} to ${SCALE.max}` +
+  (kc.failed ? `, ${word(kc.failed)} judgments failed and have no score` : '') +
+  (kc.zero ? `, ${word(kc.zero)} cells are zero` : '') +
+  `, and ${word(kc.self)} cells are empty because no model scores itself. ` +
+  `The lowest score is ${fmtScore(ms.lowest_score.score)}: ${given(ms.lowest_score.cells)}. ` +
+  `The highest is ${fmtScore(ms.highest_score.score)}: ${given(ms.highest_score.cells)}.` +
+  (ms.failed_cells.length ? ` Failed: ${given(ms.failed_cells)}.` : '');
+const FIG_DATA = JSON.stringify({
+  max: SCALE.max,
+  grid: GRID.map((row) => row.map((c) => [c.kind, c.score])),
+});
 ---
 <Layout
   title="Multivac · Deep Pearl AI"
@@ -59,63 +79,76 @@ const MATRIX = [
   <section class="section peer-matrix-section">
     <div class="wrap">
       <figure class="figure" data-accrete>
-        <div class="matrix">
+        <div class="matrix" style={`--n: ${N}`}>
           <div class="matrix-corner mono">
             <span>Answerers &rarr;</span>
             <span>Judges &darr;</span>
           </div>
-          <div class="matrix-cols">
-            {MODELS.map((m) => (
+          <div class="matrix-cols" aria-hidden="true">
+            {MODELS.map((_, i) => (
               <div class="axis-cell">
-                <button class="redact chip" type="button" aria-label={`reveal model name (${m.id})`}>
-                  <span class="real">{m.name}</span>
-                  <span class="bar-ink" aria-hidden="true"><span class="code">{m.id}</span></span>
-                  <span class="stamp" aria-hidden="true">UNBLINDED</span>
-                </button>
+                <span class="chip">{pad2(i)}</span>
               </div>
             ))}
           </div>
-          <div class="matrix-rows">
-            {MODELS.map((m) => (
+          <div class="matrix-rows" aria-hidden="true">
+            {MODELS.map((_, i) => (
               <div class="axis-cell">
-                <button class="redact chip" type="button" aria-label={`reveal model name (${m.id})`}>
-                  <span class="real">{m.name}</span>
-                  <span class="bar-ink" aria-hidden="true"><span class="code">{m.id}</span></span>
-                  <span class="stamp" aria-hidden="true">UNBLINDED</span>
-                </button>
+                <span class="chip">{pad2(i)}</span>
               </div>
             ))}
           </div>
           <div class="plate matrix-plate">
             <canvas
               id="peer-matrix-canvas"
-              aria-hidden="true"
-              data-matrix={JSON.stringify(MATRIX)}
+              role="img"
+              aria-label={FIG_TEXT}
+              data-matrix={FIG_DATA}
             ></canvas>
-            <span class="plate-label red recused-label">RECUSED</span>
-            <span class="plate-label mv-density" style="bottom:10px;left:30px"><span>AGGREGATE VERDICT</span> <span>DENSITY 0&ndash;1</span></span>
             <div
               class="matrix-cells"
               id="matrix-cells"
               role="group"
-              aria-label="Peer matrix — aggregate verdicts per judge and answerer pair"
+              aria-label={`Peer matrix of ${mx.evaluation_id}: score from each judge to each answer. Arrow keys move between cells.`}
             >
-              {MATRIX.map((row, r) =>
-                row.map((v, c) => {
-                  const tip =
-                    v < 0
-                      ? `${MODELS[r].id} judging ${MODELS[c].id} — recused`
-                      : `${MODELS[r].id} judging ${MODELS[c].id} — mean ${v.toFixed(2)}`;
-                  return <button class="cellbtn" type="button" data-tip={tip} aria-label={tip}></button>;
+              {GRID.map((row, r) =>
+                row.map((_, c) => {
+                  const tip = cellTip(r, c);
+                  return (
+                    <button
+                      class="cellbtn"
+                      type="button"
+                      tabindex={r === 0 && c === 0 ? 0 : -1}
+                      data-tip={tip}
+                      aria-label={tip}
+                    ></button>
+                  );
                 })
               )}
             </div>
             <div class="matrix-tip mono" id="matrix-tip" role="status" hidden></div>
           </div>
         </div>
+        <p class="matrix-key-lead mono" id="matrix-key-lead">Model numbers</p>
+        <ol class="matrix-key mono" aria-labelledby="matrix-key-lead">
+          {MODELS.map((m, i) => (
+            <li><span class="no">{pad2(i)}</span>{m.name}</li>
+          ))}
+        </ol>
+        <div class="matrix-legend mono">
+          <span class="lg">
+            <span>Score</span>
+            <span class="lg-scale"><i>{SCALE.min}</i><b class="lg-grad" id="matrix-grad"></b><i>{SCALE.max}</i></span>
+          </span>
+          {kc.failed > 0 && (
+            <span class="lg"><b class="lg-fail" aria-hidden="true"></b>Failed judgment, no score</span>
+          )}
+          <span class="lg"><b class="lg-self" aria-hidden="true"></b>Recused, own answer</span>
+          <span class="lg-note">Arcs replay the judging. Cells settle to the recorded scores.</span>
+        </div>
         <figcaption class="figcap">
           <span><span class="fig-no">FIG. 1</span> — THE PEER MATRIX</span>
-          <span class="fig-note">No vendor grades its own homework.</span>
+          <span class="fig-note">One real evaluation: {mx.evaluation_id}, {mx.date}, question {mx.question_id}.</span>
         </figcaption>
       </figure>
     </div>
@@ -244,48 +277,62 @@ const MATRIX = [
 </Layout>
 
 <style>
-  /* ---------- FIG. 1 — the peer matrix grid scaffold ---------- */
+  /* ---------- FIG. 1 — the peer matrix grid scaffold ----------
+     Both axes carry model numbers at every width, as the judges saw no
+     names. The names are in the key under the figure. */
   .matrix {
     display: grid;
-    grid-template-columns: clamp(64px, 9vw, 96px) 1fr;
-    grid-template-rows: auto 1fr;
-    column-gap: 10px;
+    grid-template-columns: 48px 1fr;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 6px;
     row-gap: 8px;
   }
 
+  /* the two axis labels share one line above the axes, so they need no
+     room in the number gutter */
   .matrix-corner {
-    grid-area: 1 / 1;
+    grid-area: 1 / 1 / 2 / 3;
     display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: flex-end;
-    gap: 2px;
-    font-size: 9.5px;
-    letter-spacing: 0.1em;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 4px 18px;
+    padding: 0 1px;
+    font-size: 11px;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--faint);
-    padding-bottom: 5px;
   }
 
-  /* track sizes match the canvas cell math exactly: 8 equal tracks,
-     1px padding compensates the plate border so labels sit over cells */
+  /* track sizes match the canvas cell math exactly: --n equal tracks (set from
+     the data in the markup), 1px padding compensates the plate border so
+     labels sit over cells. minmax(0, 1fr) keeps a label from moving a track. */
   .matrix-cols {
-    grid-area: 1 / 2;
+    grid-area: 2 / 2;
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    padding: 18px 1px 6px;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    padding: 4px 1px 4px;
   }
 
   .matrix-rows {
-    grid-area: 2 / 1;
+    grid-area: 3 / 1;
     display: grid;
-    grid-template-rows: repeat(8, 1fr);
+    grid-template-rows: repeat(var(--n), minmax(0, 1fr));
     padding: 1px 0;
   }
 
   .matrix-plate {
-    grid-area: 2 / 2;
+    grid-area: 3 / 2;
     aspect-ratio: 16 / 9;
+  }
+
+  /* the grid fills the plate, so the corner ticks would sit on the
+     first and last recused cells; this plate goes without them */
+  .matrix-plate::before,
+  .matrix-plate::after {
+    display: none;
   }
 
   .axis-cell {
@@ -293,71 +340,40 @@ const MATRIX = [
     align-items: center;
     justify-content: center;
     min-width: 0;
+    padding: 0 2px;
+  }
+
+  /* each column plate fills its column, so the top axis reads as one strip */
+  .matrix-cols .axis-cell {
+    align-items: stretch;
+  }
+
+  .matrix-cols .chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
   }
 
   .matrix-rows .axis-cell {
     justify-content: flex-end;
-    padding-right: 12px;
+    padding: 0 8px 0 0;
   }
 
-  /* ---------- redacted model chips ---------- */
+  /* ---------- model number chips: the bone plates of the old redaction
+     bars, carrying the number the key under the figure resolves ---------- */
   .chip {
     display: inline-block;
-    background: none;
-    border: 0;
+    max-width: 100%;
     margin: 0;
-    padding: 1px 3px;
+    padding: 2px 6px;
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.06em;
-    color: var(--text);
-    white-space: nowrap;
-    line-height: 1.5;
-  }
-
-  .chip:hover,
-  .chip:focus-visible {
-    z-index: 6;
-  }
-
-  .chip .bar-ink {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .chip .bar-ink .code {
-    font-size: 10px;
-    letter-spacing: 0.12em;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    text-align: center;
+    background: var(--text);
     color: var(--bg);
-  }
-
-  /* on narrow plates a column's bar (as wide as the hidden name) runs into the
-     next column; every code paints above every bar, so none is covered */
-  .matrix-cols .chip .bar-ink .code {
-    position: relative;
-    z-index: 1;
-  }
-
-  /* touch fallback — click toggles the lift that hover/focus provide */
-  .chip.lifted .bar-ink {
-    opacity: 0;
-  }
-
-  .chip.lifted .stamp {
-    opacity: 1;
-  }
-
-  .chip.lifted {
-    z-index: 6;
-  }
-
-  /* unblinded on a narrow plate, a name can be wider than its column: it sits
-     on the page colour, so the neighbouring bars never swallow its ends */
-  .chip:hover .real,
-  .chip:focus-visible .real,
-  .chip.lifted .real {
-    background: var(--bg);
   }
 
   /* ---------- invisible-but-focusable cell inspector ---------- */
@@ -365,8 +381,8 @@ const MATRIX = [
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    grid-template-rows: repeat(8, 1fr);
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--n), minmax(0, 1fr));
     z-index: 3;
   }
 
@@ -397,39 +413,152 @@ const MATRIX = [
     white-space: nowrap;
   }
 
-  /* ---------- RECUSED diagonal stamp (atan(9/16) ≈ 29.4°) ---------- */
-  .recused-label {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(29.4deg);
-    letter-spacing: 0.6em;
+  /* ---------- legend and numbered key: HTML under the plate ---------- */
+  .matrix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 26px;
+    margin-top: 14px;
+    padding: 0 4px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .lg {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .lg-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lg-scale i {
+    font-style: normal;
+    color: var(--muted);
+  }
+
+  .lg-grad {
+    display: block;
+    width: 76px;
+    height: 8px;
+    border: 1px solid var(--border);
+    background: var(--abyss);
+  }
+
+  .lg-fail,
+  .lg-self {
+    display: block;
+    width: 22px;
+    height: 12px;
+    box-sizing: border-box;
+    background: var(--abyss);
+  }
+
+  .lg-fail {
+    border: 1px dashed rgba(233, 230, 223, 0.55);
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(233, 230, 223, 0.35) 0 1px,
+      transparent 1px 5px
+    );
+  }
+
+  .lg-self {
+    border: 1px solid rgba(194, 69, 47, 0.7);
+    background:
+      linear-gradient(to top right, transparent calc(50% - 0.5px), rgba(194, 69, 47, 0.7) 50%, transparent calc(50% + 0.5px)),
+      linear-gradient(to bottom right, transparent calc(50% - 0.5px), rgba(194, 69, 47, 0.7) 50%, transparent calc(50% + 0.5px)),
+      var(--abyss);
+  }
+
+  .lg-note {
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--muted);
+  }
+
+  /* no arcs are drawn under reduced motion, so the note about them goes too */
+  @media (prefers-reduced-motion: reduce) {
+    .lg-note {
+      display: none;
+    }
+  }
+
+  .matrix-key-lead {
+    margin: 14px 0 0;
+    padding: 0 4px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  /* 196px keeps the longest stored name on one line in every column count */
+  .matrix-key {
+    display: grid;
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0 4px;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: 8px 14px;
     font-size: 12px;
-    opacity: 0.85;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+    color: var(--muted);
   }
 
-  /* the density legend sits on the bottom row; it ends before the last
-     column (87.5%), whose cell is recused, by wrapping between its halves
-     (never inside "0–1") when a narrow plate is too short for one line */
-  .mv-density {
-    max-width: calc(87.5% - 34px);
+  .matrix-key li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
   }
 
-  .mv-density span {
-    white-space: nowrap;
+  .matrix-key .no {
+    flex: none;
+    padding: 1px 4px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 11px;
+    letter-spacing: 0.06em;
   }
 
-  /* below the breakpoint the corner column is narrower than "Answerers →":
-     right-aligned, the arrow wrapped onto a line of its own and, on the
-     narrowest phones, "Judges ↓" met the first column's bar. Each legend now
-     keeps its arrow and reads from the column's left edge; the first runs on
-     over the empty band above the column codes. */
-  @media (max-width: 880px) {
-    .matrix-corner {
-      align-items: flex-start;
+  /* at 920px and below a column is under 70px wide: a tighter number gutter
+     and smaller plates */
+  @media (max-width: 920px) {
+    .matrix {
+      grid-template-columns: 42px 1fr;
+      column-gap: 4px;
     }
 
-    .matrix-corner span {
-      white-space: nowrap;
+    .chip {
+      padding: 1px 3px;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+    }
+
+    .axis-cell {
+      padding: 0 1px;
+    }
+
+    .matrix-rows .axis-cell {
+      padding: 0 5px 0 0;
+    }
+
+    .matrix-key {
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .matrix-key {
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     }
   }
 
@@ -438,46 +567,13 @@ const MATRIX = [
       aspect-ratio: 1 / 1;
     }
 
-    .recused-label {
-      transform: translate(-50%, -50%) rotate(45deg);
-      letter-spacing: 0.35em;
+    .matrix-tip {
+      white-space: normal;
+      max-width: calc(100% - 12px);
     }
 
-    .matrix {
-      grid-template-columns: 54px 1fr;
-      column-gap: 6px;
-    }
-
-    .matrix-rows .axis-cell {
-      padding-right: 5px;
-    }
-
-    .chip {
-      font-size: 9px;
-      padding: 1px 2px;
-    }
-
-    .chip .bar-ink .code {
-      font-size: 8.5px;
-      letter-spacing: 0.05em;
-    }
-
-    .matrix-corner {
-      font-size: 8.5px;
-    }
-
-    .mv-density {
-      font-size: 9.5px;
-      letter-spacing: 0.08em;
-    }
-
-    /* the last column's stamp ends with its bar instead of centring on it:
-       centred, its (invisible) box ran past a 320px screen, which then
-       scrolled sideways */
-    .matrix-cols .axis-cell:last-child .stamp {
-      left: auto;
-      right: -4px;
-      transform: rotate(-4deg);
+    .lg-note {
+      flex-basis: 100%;
     }
   }
 </style>
@@ -490,20 +586,25 @@ const MATRIX = [
     if (!canvas || canvas.dataset.init) return;
     canvas.dataset.init = '1';
 
-    const N = 8;
-    /* baked target heat-map — same JSON literal the markup was built from */
-    const T = JSON.parse(canvas.dataset.matrix);
+    /* the recorded grid, read from the JSON the page was built from.
+       KIND[r][c] is self | failed | zero | score; T is the score on 0..1. */
+    const DATA = JSON.parse(canvas.dataset.matrix);
+    const N = DATA.grid.length;
+    const KIND = DATA.grid.map((row) => row.map((c) => c[0]));
+    const T = DATA.grid.map((row) => row.map((c) => (c[0] === 'score' ? c[1] / DATA.max : 0)));
     const lut = pearlLUT(undefined, 256, 2.2);
 
     /* pre-rendered sprites — shadowBlur is banned */
     const moteSprite = glowSprite([240, 238, 232], 64, 1);
-    const alertSprite = glowSprite([216, 160, 122], 48, 0.9); /* disagreement only */
     const headSprites = [30, 95, 160, 225].map((i) => glowSprite(lut[i], 48, 0.9));
 
-    /* live state converging toward the baked target */
+    /* live state converging toward the recorded grid. failCur is how far a
+       failed judgment has been marked (0 unmarked, 1 marked); failed cells
+       are marked from the first frame so the cells with no score show
+       before the scores arrive. */
     const cur = T.map((row) => row.map(() => 0));
-    const alertT = T.map((row) => row.map((v) => (v >= 0 && v < 0.4 ? (0.4 - v) * 0.8 : 0)));
-    const alertCur = T.map((row) => row.map(() => 0));
+    const failT = KIND.map((row) => row.map((k) => (k === 'failed' ? 1 : 0)));
+    const failCur = failT.map((row) => row.slice());
     const flash = T.map((row) => row.map(() => 0));
 
     let seed = 0x9e3779b9;
@@ -522,9 +623,10 @@ const MATRIX = [
     let simT = 0;
     let nextRound = 700;
     let rounds = [];
+    let bag = [];
     let staticLayer = null;
 
-    /* static geometry (grid lines + recused diagonal) drawn once per resize */
+    /* static geometry (grid lines + recused cells) drawn once per resize */
     function buildStatic(view) {
       const { W, H, DPR } = view;
       const cw = W / N;
@@ -544,56 +646,97 @@ const MATRIX = [
         g.lineTo(W, Math.round(i * ch) + 0.5);
       }
       g.stroke();
-      /* press-red X — the judge's seat for its own column never fills */
+      /* press-red X — a judge never scores its own answer, so the cell never fills */
       g.strokeStyle = 'rgba(194,69,47,0.6)';
-      for (let i = 0; i < N; i++) {
-        const x = i * cw;
-        const y = i * ch;
-        g.strokeRect(x + 2.5, y + 2.5, cw - 5, ch - 5);
-        g.beginPath();
-        g.moveTo(x + 5, y + 5);
-        g.lineTo(x + cw - 5, y + ch - 5);
-        g.moveTo(x + cw - 5, y + 5);
-        g.lineTo(x + 5, y + ch - 5);
-        g.stroke();
+      const inset = Math.max(3, Math.min(5, cw * 0.14));
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (KIND[r][c] !== 'self') continue;
+          const x = c * cw;
+          const y = r * ch;
+          g.strokeRect(x + 2.5, y + 2.5, cw - 5, ch - 5);
+          g.beginPath();
+          g.moveTo(x + inset, y + inset);
+          g.lineTo(x + cw - inset, y + ch - inset);
+          g.moveTo(x + cw - inset, y + inset);
+          g.lineTo(x + inset, y + ch - inset);
+          g.stroke();
+        }
       }
     }
 
-    function drawCells(ctx, view, agg, alertAgg) {
+    /* a failed judgment: hatched and dashed, no fill, never a colour on the score ramp */
+    function drawFailed(ctx, x, y, w, h, f) {
+      ctx.save();
+      ctx.globalAlpha = f;
+      ctx.beginPath();
+      ctx.rect(x + 1, y + 1, w - 2, h - 2);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(233,230,223,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let k = -h; k < w; k += 7) {
+        ctx.moveTo(x + k, y + h);
+        ctx.lineTo(x + k + h, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = f;
+      ctx.strokeStyle = 'rgba(233,230,223,0.55)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+      ctx.restore();
+    }
+
+    function drawCells(ctx, view, agg, failAgg) {
       const cw = view.W / N;
       const ch = view.H / N;
       for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {
-          if (r === c) continue;
+          const k = KIND[r][c];
+          if (k === 'self') continue;
+          if (k === 'failed') {
+            if (failAgg[r][c] > 0.01) drawFailed(ctx, c * cw, r * ch, cw, ch, Math.min(1, failAgg[r][c]));
+            continue;
+          }
           const a = agg[r][c];
           if (a > 0.004) {
             ctx.fillStyle = lutColor(lut, hueFor(T[r][c]), Math.min(0.88, 0.03 + a * 0.78));
-            ctx.fillRect(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
-          }
-          const al = alertAgg[r][c];
-          if (al > 0.005) {
-            ctx.fillStyle = `rgba(216,160,122,${Math.min(0.45, al)})`;
             ctx.fillRect(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
           }
         }
       }
     }
 
+    /* every column is examined once before any repeats, so the grid fills evenly */
+    function nextColumn() {
+      if (!bag.length) {
+        bag = Array.from({ length: N }, (_, i) => i);
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = (rand() * (i + 1)) | 0;
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+      }
+      return bag.pop();
+    }
+
     function spawnRound(view) {
-      const col = (rand() * N) | 0;
+      const col = nextColumn();
       const judges = [];
-      for (let r = 0; r < N; r++) if (r !== col) judges.push(r);
+      for (let r = 0; r < N; r++) if (KIND[r][col] !== 'self') judges.push(r);
       for (let i = judges.length - 1; i > 0; i--) {
         const j = (rand() * (i + 1)) | 0;
         [judges[i], judges[j]] = [judges[j], judges[i]];
       }
-      const count = view.degraded ? 5 : 7; /* governor: drop ~30% */
+      const count = view.degraded ? Math.ceil(judges.length * 0.7) : judges.length; /* governor: drop ~30% */
       const arcs = judges.slice(0, count).map((r, i) => ({
         r,
         c: col,
         start: simT + 320 + i * 55,
         dur: 360 + rand() * 140,
-        disagree: rand() < (T[r][col] < 0.4 ? 0.3 : 0.07),
+        failed: KIND[r][col] === 'failed',
         deposited: false,
         len: 0,
       }));
@@ -602,13 +745,14 @@ const MATRIX = [
     }
 
     function deposit(a) {
+      if (a.failed) {
+        failCur[a.r][a.c] = Math.min(1, failCur[a.r][a.c] + 0.6);
+        return;
+      }
       const tv = T[a.r][a.c];
-      const jit = Math.max(0, 1 - simT / 45000); /* settles into target by ~45s */
+      const jit = Math.max(0, 1 - simT / 45000); /* settles into the recorded score by ~45s */
       cur[a.r][a.c] = clamp01(cur[a.r][a.c] + (tv - cur[a.r][a.c]) * 0.4 + (rand() - 0.5) * 0.22 * jit);
       flash[a.r][a.c] = Math.min(1, flash[a.r][a.c] + 0.8);
-      if (a.disagree) {
-        alertCur[a.r][a.c] = Math.min(0.55, alertCur[a.r][a.c] + 0.08 + alertT[a.r][a.c] * 0.45);
-      }
     }
 
     function render(ctx, t, dt, view) {
@@ -620,18 +764,18 @@ const MATRIX = [
       ctx.clearRect(0, 0, W, H);
       if (staticLayer) ctx.drawImage(staticLayer, 0, 0, W, H);
 
-      /* slow relaxation toward the baked matrix */
+      /* slow relaxation toward the recorded grid */
       const k = 1 - Math.exp(-dt * 0.000025);
       for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {
-          if (r === c) continue;
+          if (KIND[r][c] === 'self') continue;
           cur[r][c] += (T[r][c] - cur[r][c]) * k;
-          alertCur[r][c] += (alertT[r][c] - alertCur[r][c]) * k;
+          failCur[r][c] += (failT[r][c] - failCur[r][c]) * k;
           flash[r][c] = flash[r][c] > 0.02 ? flash[r][c] * Math.exp(-dt / 240) : 0;
         }
       }
 
-      drawCells(ctx, view, cur, alertCur);
+      drawCells(ctx, view, cur, failCur);
 
       /* one evaluation round every ~900ms */
       if (simT >= nextRound) {
@@ -664,7 +808,8 @@ const MATRIX = [
         /* the answerer column under examination */
         const env = Math.min(1, (simT - R.t0) / 180) * clamp01((R.end - simT) / 300);
         if (env > 0) {
-          ctx.globalAlpha = 0.06 * env;
+          /* the column glow eases off by ~12s, once the cells have settled */
+          ctx.globalAlpha = 0.06 * env * (1 - 0.5 * clamp01(simT / 12000));
           ctx.fillStyle = 'rgb(240,238,232)';
           ctx.fillRect(R.col * cw + 1, 0, cw - 2, H);
           ctx.globalAlpha = 1;
@@ -679,7 +824,8 @@ const MATRIX = [
           ctx.globalAlpha = 1;
         }
 
-        /* judgment arcs fan from the judges' recused seats into the column */
+        /* judgment arcs fan from the judges' recused seats into the column.
+           A failed judgment stops short, in plain ink, and marks its cell. */
         for (const a of R.arcs) {
           if (simT < a.start) continue;
           const overEnd = simT - (a.start + a.dur);
@@ -691,6 +837,7 @@ const MATRIX = [
 
           const p = clamp01((simT - a.start) / a.dur);
           const u = easeOut(p);
+          const uDraw = a.failed ? Math.min(u, 0.6) : u;
           const sx = a.r * cw + cw / 2;
           const sy = a.r * ch + ch / 2;
           const tx = a.c * cw + cw / 2;
@@ -713,24 +860,23 @@ const MATRIX = [
           }
 
           const fade = overEnd > 0 ? 1 - overEnd / 160 : 1;
-          const alpha = 0.7 * fade;
-          ctx.strokeStyle = a.disagree
-            ? `rgba(216,160,122,${alpha})`
-            : lutColor(lut, (0.08 + a.r * 0.118) % 1, alpha);
+          const alpha = (a.failed ? 0.4 : 0.7) * fade;
+          ctx.strokeStyle = a.failed
+            ? `rgba(233,230,223,${alpha})`
+            : lutColor(lut, (0.08 + a.r * (0.94 / N)) % 1, alpha);
           ctx.lineWidth = 1.2;
           ctx.setLineDash([a.len, a.len]);
-          ctx.lineDashOffset = a.len * (1 - u);
+          ctx.lineDashOffset = a.len * (1 - uDraw);
           ctx.beginPath();
           ctx.moveTo(sx, sy);
           ctx.quadraticCurveTo(cpx, cpy, tx, sy);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          if (overEnd < 0) {
+          if (overEnd < 0 && !a.failed) {
             const hx = qBez(sx, cpx, tx, u);
             const hy = qBez(sy, cpy, sy, u);
-            const spr = a.disagree ? alertSprite : headSprites[a.r % headSprites.length];
-            ctx.drawImage(spr, hx - 8, hy - 8, 16, 16);
+            ctx.drawImage(headSprites[a.r % headSprites.length], hx - 8, hy - 8, 16, 16);
           }
         }
       }
@@ -739,12 +885,12 @@ const MATRIX = [
       rounds = rounds.filter((R) => simT < R.end + 200);
     }
 
-    /* composed end-state: fully converged mosaic + struck diagonal */
+    /* composed end-state: the recorded grid fully shown, recused cells struck, failures marked */
     function renderStill(ctx, view) {
       ctx.clearRect(0, 0, view.W, view.H);
       if (!staticLayer) buildStatic(view);
       ctx.drawImage(staticLayer, 0, 0, view.W, view.H);
-      drawCells(ctx, view, T, alertT);
+      drawCells(ctx, view, T, failT);
     }
 
     makeSim(canvas, {
@@ -753,10 +899,22 @@ const MATRIX = [
       renderStill,
     });
 
+    /* score ramp in the legend: the same LUT and alpha the cells use */
+    const grad = document.getElementById('matrix-grad');
+    if (grad) {
+      const stops = [];
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10;
+        stops.push(`${lutColor(lut, hueFor(t), Math.min(0.88, 0.03 + t * 0.78))} ${i * 10}%`);
+      }
+      grad.style.background = `linear-gradient(90deg, ${stops.join(', ')}), var(--abyss)`;
+    }
+
     /* ---------------- cell inspector tooltip ---------------- */
     const plate = canvas.closest('.plate');
     const tip = document.getElementById('matrix-tip');
     const cellsWrap = document.getElementById('matrix-cells');
+    const cellBtns = Array.from(cellsWrap.querySelectorAll('.cellbtn'));
 
     function showTip(btn) {
       tip.textContent = btn.dataset.tip;
@@ -778,19 +936,35 @@ const MATRIX = [
       if (b) showTip(b);
     });
     cellsWrap.addEventListener('pointerout', (e) => {
+      /* on touch the tip stays until the next touch elsewhere */
+      if (e.pointerType === 'touch') return;
       if (!e.relatedTarget || !cellsWrap.contains(e.relatedTarget)) tip.hidden = true;
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && !cellsWrap.contains(e.target)) tip.hidden = true;
     });
     cellsWrap.addEventListener('focusin', (e) => {
       const b = e.target.closest('.cellbtn');
-      if (b) showTip(b);
+      if (!b) return;
+      cellBtns.forEach((x) => (x.tabIndex = x === b ? 0 : -1));
+      showTip(b);
     });
     cellsWrap.addEventListener('focusout', (e) => {
       if (!e.relatedTarget || !cellsWrap.contains(e.relatedTarget)) tip.hidden = true;
     });
 
-    /* redact chips — click toggles the lift for touch users */
-    document.querySelectorAll('.matrix .chip').forEach((b) => {
-      b.addEventListener('click', () => b.classList.toggle('lifted'));
+    /* one tab stop for the grid; arrow keys move between cells */
+    cellsWrap.addEventListener('keydown', (e) => {
+      const b = e.target.closest('.cellbtn');
+      if (!b) return;
+      const i = cellBtns.indexOf(b);
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -N, ArrowDown: N }[e.key];
+      if (!step) return;
+      const j = i + step;
+      if (j < 0 || j >= cellBtns.length) return;
+      if (Math.abs(step) === 1 && Math.floor(j / N) !== Math.floor(i / N)) return;
+      e.preventDefault();
+      cellBtns[j].focus();
     });
   }
 

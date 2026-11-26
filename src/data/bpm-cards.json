@@ -869,5 +869,53 @@
    "cut_off_example": "answer in matrix_example that is unclosed with the largest character length; ties by model order",
    "per_model_table": "models with >= 5 code answers that have text; share = unclosed / answers with text; sorted by share desc then name"
   }
+ },
+ "matrix_summary": {
+  "scale": {
+   "min": 0,
+   "max": 10,
+   "dataset_lowest_usable_score": 0.2,
+   "dataset_highest_usable_score": 10.0
+  },
+  "size": 10,
+  "score_cells": 87,
+  "lowest_score": {
+   "score": 0.85,
+   "cells": [
+    {
+     "judge": 1,
+     "respondent": 2
+    }
+   ]
+  },
+  "highest_score": {
+   "score": 9.6,
+   "cells": [
+    {
+     "judge": 7,
+     "respondent": 0
+    },
+    {
+     "judge": 7,
+     "respondent": 1
+    }
+   ]
+  },
+  "failed_cells": [
+   {
+    "judge": 4,
+    "respondent": 3
+   },
+   {
+    "judge": 5,
+    "respondent": 7
+   },
+   {
+    "judge": 8,
+    "respondent": 4
+   }
+  ],
+  "zero_cells": [],
+  "most_score_decimals": 2
  }
 }

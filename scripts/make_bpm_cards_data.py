@@ -105,6 +105,7 @@ empty_with_usable = 0
 stored = 0
 pos_empty = []
 zeros_on_empty = 0
+usable_all = []  # every usable score in the dataset, used to check the 0-10 scale
 code_evals = code_answers = code_empty = code_unclosed = 0
 unclosed_means, other_means = [], []
 per_model = collections.defaultdict(lambda: [0, 0])  # with text, unclosed
@@ -130,6 +131,7 @@ for e in evals:
         if k != "self":
             nonself_slots[rk] += 1
         if k == "score":
+            usable_all.append(j["weighted_score"])
             scores[rk].append((j["judge_key"], j["weighted_score"]))
             if emp:
                 pos_empty.append(j["weighted_score"])
@@ -254,6 +256,25 @@ matrix_example = {
     "candidates_with_10_models_in_code": len(cands),
 }
 
+# ---- matrix summary: derived values that FIG. 1 on the Multivac page states (indices into
+# matrix_example.models; grid[judge][respondent])
+SCALE_MIN, SCALE_MAX = 0, 10
+assert min(usable_all) > SCALE_MIN and max(usable_all) <= SCALE_MAX, "dataset scores leave the 0-10 scale"
+score_cells = [(a, b, grid[a][b]["score"]) for a in range(10) for b in range(10) if grid[a][b]["kind"] == "score"]
+lo = min(s for _, _, s in score_cells)
+hi = max(s for _, _, s in score_cells)
+matrix_summary = {
+    "scale": {"min": SCALE_MIN, "max": SCALE_MAX,
+              "dataset_lowest_usable_score": min(usable_all), "dataset_highest_usable_score": max(usable_all)},
+    "size": len(keys),
+    "score_cells": len(score_cells),
+    "lowest_score": {"score": lo, "cells": [{"judge": a, "respondent": b} for a, b, s in score_cells if s == lo]},
+    "highest_score": {"score": hi, "cells": [{"judge": a, "respondent": b} for a, b, s in score_cells if s == hi]},
+    "failed_cells": [{"judge": a, "respondent": b} for a in range(10) for b in range(10) if grid[a][b]["kind"] == "failed"],
+    "zero_cells": [{"judge": a, "respondent": b} for a in range(10) for b in range(10) if grid[a][b]["kind"] == "zero"],
+    "most_score_decimals": max(len(repr(s).split(".")[1]) if "." in repr(s) else 0 for _, _, s in score_cells),
+}
+
 # ---- empty scored
 empty_candidates.sort(key=lambda t: (-t[0], -t[1], t[2], t[3]))
 n_u, mean_u, ts, eid, ekey, ee = empty_candidates[0]
@@ -341,7 +362,8 @@ provenance = {
 }
 
 data = {"totals": totals, "matrix_example": matrix_example, "empty_scored": empty_scored,
-        "cut_off_code": cut, "caveats": caveats, "provenance": provenance}
+        "cut_off_code": cut, "caveats": caveats, "provenance": provenance,
+        "matrix_summary": matrix_summary}
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=1, ensure_ascii=False)
     f.write("\n")
