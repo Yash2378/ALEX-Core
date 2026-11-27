@@ -65,9 +65,9 @@ const FIG_DATA = JSON.stringify({
       </div>
       <h1>Multivac</h1>
       <p class="lede">
-        Independent evaluation of frontier language models. Fresh questions
-        models haven't memorized, answered blind, and judged by a cross-family
-        peer matrix — so no vendor ever grades its own homework.
+        Independent evaluation of frontier language models. Fresh questions,
+        answered blind and judged by a cross-family peer matrix in which no
+        model scores its own answer.
       </p>
       <div class="hero-links">
         <a class="btn btn-primary" href="https://themultivac.com" rel="noopener">themultivac.com</a>
@@ -188,7 +188,7 @@ const FIG_DATA = JSON.stringify({
           <div>
             <h3>Fresh questions, designed against memorization</h3>
             <p>
-              Every question is new — it cannot exist in training data. Questions
+              Every question was written new for the study. Questions
               are scored before they run: do models actually diverge on it, can
               quality be judged objectively, does answering well require genuine
               capability rather than recall?
@@ -209,10 +209,10 @@ const FIG_DATA = JSON.stringify({
           <div>
             <h3>Cross-family peer matrix</h3>
             <p>
-              Judging is distributed across model families so that same-vendor
-              judge bias — a model family systematically preferring its own
-              style — is measured and corrected for, not silently absorbed into
-              the rankings.
+              Judging is spread across model families, and no model scores its
+              own answer. Without ground truth, though, this design cannot
+              separate a family's bias from correct judgments, which is why the
+              method is retired.
             </p>
           </div>
         </li>
@@ -241,10 +241,9 @@ const FIG_DATA = JSON.stringify({
 
       <div class="callout">
         <p>
-          <strong>Constructor bias is the core finding.</strong> A benchmark's
-          design shapes its rankings: who writes the questions, who judges the
-          answers, and which model family the judge belongs to all move the
-          leaderboard. Completed project. Not being pursued for publication.
+          <strong>The finding that held: design shapes rankings.</strong> Which
+          models judge the answers and how their scores are combined both move
+          the leaderboard. Completed project. Not being pursued for publication.
           The repository is at
           <a href="https://github.com/themultivac/multivac-evaluation" rel="noopener">github.com/themultivac/multivac-evaluation</a>.
         </p>
